@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Slot Picker PRO</title>
+
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #1a1a1a, #000);
+      font-family: Arial, sans-serif;
+      color: white;
+    }
+
+    .container {
+      text-align: center;
+      max-width: 400px;
+    }
+
+    h1 { text-shadow: 0 0 10px #ff004c; }
+
+    .dropzone {
+      border: 2px dashed #ff0055;
+      padding: 15px;
+      margin-bottom: 10px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .slot {
+      width: 220px;
+      height: 220px;
+      border: 6px solid #fff;
+      border-radius: 20px;
+      overflow: hidden;
+      margin: 20px auto;
+      background: black;
+      position: relative;
+      box-shadow: 0 0 20px #ff004c, 0 0 40px #ff004c;
+    }
+
+    .reel {
+      position: absolute;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .reel img {
+      width: 100%;
+      height: 220px;
+      object-fit: cover;
+    }
+
+    button {
+      padding: 12px 25px;
+      font-size: 18px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      background: linear-gradient(45deg, #ff0055, #ff3399);
+      color: white;
+      box-shadow: 0 0 10px #ff0055;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>🎰 Slot Reel</h1>
+
+    <div class="dropzone" id="dropzone">
+      Arrastra imágenes aquí (2 a 4)
+    </div>
+
+    <div class="slot">
+      <div class="reel" id="reel"></div>
+    </div>
+
+    <button onclick="spin()">Girar</button>
+
+    <audio id="spinSound" src="slot.mp3"></audio>
+    <audio id="tickSound" src="tick.mp3"></audio>
+  </div>
+
+  <script>
+    let images = [];
+    const dropzone = document.getElementById("dropzone");
+    const reel = document.getElementById("reel");
+
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.style.background = "#330011";
+    });
+
+    dropzone.addEventListener("dragleave", () => {
+      dropzone.style.background = "transparent";
+    });
+
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.style.background = "transparent";
+
+      const files = Array.from(e.dataTransfer.files).slice(0, 4);
+
+      if (files.length < 2) {
+        alert("Sube al menos 2 imágenes");
+        return;
+      }
+
+      images = files.map(file => URL.createObjectURL(file));
+      renderReel();
+    });
+
+    function renderReel() {
+      reel.innerHTML = "";
+      const loopImages = [...images, ...images, ...images];
+
+      loopImages.forEach(src => {
+        const img = document.createElement("img");
+        img.src = src;
+        reel.appendChild(img);
+      });
+    }
+
+    function spin() {
+      if (images.length < 2) {
+        alert("Primero sube imágenes");
+        return;
+      }
+
+      const spinSound = document.getElementById("spinSound");
+      const tickSound = document.getElementById("tickSound");
+
+      spinSound.currentTime = 0;
+      spinSound.play();
+
+      const totalHeight = reel.scrollHeight / 3;
+
+      let start = null;
+      let duration = 2500;
+
+      let lastTick = 0;
+
+      function animate(timestamp) {
+        if (!start) start = timestamp;
+        let progress = timestamp - start;
+
+        let ease = 1 - Math.pow(1 - progress / duration, 3);
+        let velocity = 1 - ease; // qué tan rápido va
+
+        let position = ease * totalHeight * 2;
+        reel.style.transform = `translateY(-${position}px)`;
+
+        // CLICK timing basado en velocidad
+        let tickInterval = 50 + (velocity * 200); // rápido = más seguido
+
+        if (timestamp - lastTick > tickInterval && progress > duration * 0.4) {
+          tickSound.currentTime = 0;
+          tickSound.play();
+          lastTick = timestamp;
+        }
+
+        if (progress < duration) {
+          requestAnimationFrame(animate);
+        } else {
+          const index = Math.floor(Math.random() * images.length);
+          const finalOffset = index * 220 + totalHeight;
+          reel.style.transform = `translateY(-${finalOffset}px)`;
+
+          // último CLICK fuerte
+          tickSound.currentTime = 0;
+          tickSound.play();
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+  </script>
+
+</body>
+</html>
